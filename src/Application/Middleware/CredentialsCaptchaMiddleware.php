@@ -7,6 +7,7 @@ namespace BigGive\Identity\Application\Middleware;
 use BigGive\Identity\Domain\Credentials;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Exception\HttpBadRequestException;
+use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 
 class CredentialsCaptchaMiddleware extends CaptchaMiddleware
 {
@@ -20,7 +21,7 @@ class CredentialsCaptchaMiddleware extends CaptchaMiddleware
                 Credentials::class,
                 'json'
             );
-        } catch (\TypeError $e) {
+        } catch (\TypeError | NotNormalizableValueException $e) { // e.g. set but null email_address is not normalizable
             throw new HttpBadRequestException($request, 'Bad login request format');
         }
 
