@@ -4,6 +4,7 @@ namespace BigGive\Identity\Application\Middleware;
 
 use GuzzleHttp\Client;
 use Psr\Log\LoggerInterface;
+use Psr\Log\LogLevel;
 
 class FriendlyCaptchaVerifier
 {
@@ -57,7 +58,16 @@ class FriendlyCaptchaVerifier
         $responseData = json_decode($responseContent, true);
 
         \assert(is_array($responseData));
+        $isSuccess = (bool) $responseData['success'];
 
-        return (bool) $responseData['success'];
+        if (!$isSuccess) {
+            // https://developer.friendlycaptcha.com/docs/v1/api/
+            $this->logger->log(LogLevel::NOTICE, sprintf(
+                'Security: Friendly Captcha errors: %s',
+                implode(',', ($responseData['errors'] ?? [])),
+            ));
+        }
+
+        return $isSuccess;
     }
 }
