@@ -121,6 +121,7 @@ class Create extends Action
                     $message .= " ";
                 }
 
+                $this->logger->log(LogLevel::NOTICE, 'Person Create validation error: ' . $message);
                 throw new HttpBadRequestException(
                     $request,
                     $message,
@@ -137,6 +138,7 @@ class Create extends Action
             }
 
             if (!$this->friendlyCaptchaVerifier->verify($person->captcha_code)) {
+                $this->logger->log(LogLevel::NOTICE, 'Security: Person Create captcha verification error');
                 throw new HttpBadRequestException($request, 'CAPTCHA verification error');
             }
 
@@ -163,6 +165,7 @@ class Create extends Action
         );
 
         if ($token === null) {
+            $this->logger->log(LogLevel::NOTICE, 'Person Create email verification token missing');
             throw new HttpBadRequestException($request, 'Email verification token error');
         }
     }
