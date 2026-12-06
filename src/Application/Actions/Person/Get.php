@@ -15,8 +15,8 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Log\LoggerInterface;
 use Slim\Exception\HttpBadRequestException;
 use Slim\Exception\HttpNotFoundException;
+use Stripe\Exception\RateLimitException;
 use Stripe\PaymentIntent;
-use Stripe\StripeObject;
 use Symfony\Component\Serializer\Encoder\JsonEncode;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -90,9 +90,20 @@ class Get extends Action
         $includeTipBalances = ($request->getQueryParams()['withTipBalances'] ?? 'false') === 'true';
 
         if ($person->stripe_customer_id) {
-            $stripeCustomer = $this->stripeClient->customers->retrieve($person->stripe_customer_id, [
-                'expand' => ['cash_balance'],
-            ]);
+            try {
+                $stripeCustomer = $this->stripeClient->customers->retrieve($person->stripe_customer_id, [
+                    'expand' => ['cash_balance'],
+                ]);
+            } catch (RateLimitException $e) {
+                // We saw a handful of object locks on the Customer in late 2026. Much more likely than a general rate
+                // limit issue is: "This object cannot be accessed right now because another API request or Stripe
+                // process is currently accessing it. If you see this error intermittently, retry the request."
+                // For now, wait 1 second and retry once.
+                sleep(1);
+                $stripeCustomer = $this->stripeClient->customers->retrieve($person->stripe_customer_id, [
+                    'expand' => ['cash_balance'],
+                ]);
+            }
 
             // The hash must be non-null and reconciliation automatic for us to consider balances potentially
             // spendable. Note this does _not_ imply that any balances are non-zero right now, just that we
