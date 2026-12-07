@@ -95,6 +95,11 @@ class Get extends Action
                     'expand' => ['cash_balance'],
                 ]);
             } catch (RateLimitException $e) {
+                $this->logger->warning(sprintf(
+                    'Rate limit or lock while retrieving Stripe customer %s: %s',
+                    $person->stripe_customer_id,
+                    $e->getMessage(),
+                ));
                 // We saw a handful of object locks on the Customer in late 2026. Much more likely than a general rate
                 // limit issue is: "This object cannot be accessed right now because another API request or Stripe
                 // process is currently accessing it. If you see this error intermittently, retry the request."
