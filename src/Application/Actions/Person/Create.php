@@ -224,7 +224,7 @@ class Create extends Action
         }
 
         ['person' => $person, 'error' => $validationError] = $this->deserializePerson($request, $this->serializer);
-        $person->trimNames();
+        $person?->trimNames();
 
         $tokenSecretSupplied = (string)($requestBody["secretNumber"] ?? null);
 
@@ -232,7 +232,7 @@ class Create extends Action
             return $validationError;
         }
 
-        \assert($person !== null);
+        // Else $person must be non-null per deserializePerson()'s union return type.
 
         $email_address = $person->email_address;
 
