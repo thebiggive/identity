@@ -2,6 +2,7 @@
 
 namespace BigGive\Identity\IntegrationTests;
 
+use BigGive\Identity\Application\Auth\TokenService;
 use BigGive\Identity\Application\Security\EmailVerificationService;
 use BigGive\Identity\Application\Security\Password;
 use BigGive\Identity\Client\Mailer;
@@ -12,6 +13,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use GuzzleHttp\Psr7\ServerRequest;
 use Prophecy\Argument;
 use Prophecy\Prophecy\ObjectProphecy;
+use Psr\Log\LoggerInterface;
 use Slim\Exception\HttpBadRequestException;
 use Symfony\Component\Uid\Uuid;
 
@@ -55,6 +57,18 @@ class SetFirstPasswordWithTokenTest extends IntegrationTest
         ));
 
         $this->assertEquals(200, $response->getStatusCode());
+
+        $responseBody = json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertIsArray($responseBody);
+        $this->assertSame($this->personUUID, $responseBody['id'] ?? null);
+        $jwt = $responseBody['jwt'] ?? null;
+        $this->assertIsString($jwt);
+        $this->assertTrue($this->getService(TokenService::class)->check(
+            $this->personUUID,
+            true,
+            $jwt,
+            $this->getService(LoggerInterface::class),
+        ));
 
         $this->getService(EntityManagerInterface::class)->clear();
 

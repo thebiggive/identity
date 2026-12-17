@@ -45,7 +45,16 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
         ),
     ),
     responses: [
-        new OA\Response(response: 200, description: 'Password changed', content: new OA\JsonContent()),
+        new OA\Response(
+            response: 200,
+            description: 'Password changed',
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'id', type: 'string', format: 'uuid'),
+                    new OA\Property(property: 'jwt', type: 'string'),
+                ],
+            ),
+        ),
         new OA\Response(
             response: 400,
             description: 'Returned if the new password is bad (e.g. too short), ' .
@@ -58,6 +67,7 @@ class SetFirstPassword extends Action
 {
     public function __construct(
         private \DateTimeImmutable $now,
+        private readonly TokenService $tokenService,
         private readonly ValidatorInterface $validator,
         private PersonRepository $personRepository,
         private EmailVerificationTokenRepository $emailVerificationTokenRepository,
@@ -171,6 +181,11 @@ class SetFirstPassword extends Action
             );
         }
 
-        return new JsonResponse([]);
+        $id = (string) $person->getId();
+
+        return new JsonResponse([
+            'id' => $id,
+            'jwt' => $this->tokenService->create($this->now, $id, true, $person->stripe_customer_id),
+        ]);
     }
 }
